@@ -1,13 +1,18 @@
 {
   "expo": {
-    "name": "MSACompanion",
+    "name": "MSA Companion",
     "slug": "MSACompanion",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.msacompanion.app",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"],
+        "NSMicrophoneUsageDescription": "MSA Companion records conversations throughout the day to transcribe and understand speech affected by Multiple System Atrophy."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -16,10 +21,17 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["RECORD_AUDIO", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MICROPHONE"]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      ["expo-av", {
+        "microphonePermission": "MSA Companion records conversations throughout the day to transcribe and understand speech affected by Multiple System Atrophy."
+      }],
+      "expo-sqlite"
+    ]
   }
 }

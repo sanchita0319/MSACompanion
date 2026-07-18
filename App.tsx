@@ -1,20 +1,62 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Text } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createStackNavigator } from '@react-navigation/stack';
+import HomeScreen from './screens/HomeScreen';
+import SessionsScreen from './screens/SessionsScreen';
+import SessionDetailScreen from './screens/SessionDetailScreen';
+import SettingsScreen from './screens/SettingsScreen';
+import * as storageService from './services/storageService';
+import { flushOfflineQueue } from './services/modalService';
 
-export default function App() {
+const Tab = createBottomTabNavigator();
+const Stack = createStackNavigator();
+
+function SessionsStack() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <Stack.Navigator>
+      <Stack.Screen
+        name="SessionsList"
+        component={SessionsScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="SessionDetail"
+        component={SessionDetailScreen}
+        options={({ route }: any) => ({
+          title: route.params?.date ?? 'Session',
+          headerBackTitle: 'Back',
+        })}
+      />
+    </Stack.Navigator>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  useEffect(() => {
+    storageService.init().catch(console.error);
+    flushOfflineQueue().catch(console.error);
+  }, []);
+
+  return (
+    <NavigationContainer>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          headerShown: false,
+          tabBarIcon: ({ focused }) => {
+            const icons: Record<string, string> = { Home: '🎙', Sessions: '📋', Settings: '⚙️' };
+            return <Text style={{ fontSize: focused ? 26 : 22 }}>{icons[route.name] ?? '•'}</Text>;
+          },
+          tabBarActiveTintColor: '#2563eb',
+          tabBarInactiveTintColor: '#9ca3af',
+          tabBarStyle: { paddingBottom: 4 },
+        })}
+      >
+        <Tab.Screen name="Home" component={HomeScreen} />
+        <Tab.Screen name="Sessions" component={SessionsStack} />
+        <Tab.Screen name="Settings" component={SettingsScreen} />
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
+}
