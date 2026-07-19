@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -47,8 +46,13 @@ export default function App() {
         screenOptions={({ route }) => ({
           headerShown: false,
           tabBarIcon: ({ focused }) => {
-            const icons: Record<string, string> = { Home: '🎙', Sessions: '📋', Settings: '⚙️' };
-            return <Text style={{ fontSize: focused ? 26 : 22 }}>{icons[route.name] ?? '•'}</Text>;
+            const sfSymbols: Record<string, { active: string; inactive: string }> = {
+              Home:     { active: 'mic.fill',          inactive: 'mic' },
+              Sessions: { active: 'list.bullet.rectangle.fill', inactive: 'list.bullet.rectangle' },
+              Settings: { active: 'gearshape.fill',   inactive: 'gearshape' },
+            };
+            const sym = sfSymbols[route.name] ?? { active: 'circle.fill', inactive: 'circle' };
+            return { type: 'sfSymbol' as const, name: focused ? sym.active : sym.inactive };
           },
           tabBarActiveTintColor: '#2563eb',
           tabBarInactiveTintColor: '#9ca3af',
