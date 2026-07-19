@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import HomeScreen from './screens/HomeScreen';
 import SessionsScreen from './screens/SessionsScreen';
 import SessionDetailScreen from './screens/SessionDetailScreen';
@@ -11,7 +11,7 @@ import * as storageService from './services/storageService';
 import { flushOfflineQueue } from './services/modalService';
 
 const Tab = createBottomTabNavigator();
-const Stack = createStackNavigator();
+const Stack = createNativeStackNavigator();
 
 function SessionsStack() {
   return (

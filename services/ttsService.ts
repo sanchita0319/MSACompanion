@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system';
-import { AudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { getOpenAIKey } from './settingsService';
 
 const TTS_CACHE_PATH = `${FileSystem.cacheDirectory}tts_output.mp3`;
@@ -52,7 +52,7 @@ export async function speakText(text: string): Promise<void> {
     interruptionMode: 'doNotMix',
   });
 
-  const player = new AudioPlayer({ uri: TTS_CACHE_PATH });
+  const player = createAudioPlayer({ uri: TTS_CACHE_PATH });
   currentPlayer = player;
   player.play();
 }
@@ -67,7 +67,7 @@ export async function playAudioFile(uri: string): Promise<void> {
     interruptionMode: 'doNotMix',
   });
 
-  const player = new AudioPlayer({ uri });
+  const player = createAudioPlayer({ uri });
   currentPlayer = player;
   player.play();
 }

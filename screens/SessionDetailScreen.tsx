@@ -45,7 +45,7 @@ export default function SessionDetailScreen() {
     try {
       await ttsService.speakText(text);
     } catch {
-      Alert.alert('Error', 'TTS failed — check your OpenAI API key in .env');
+      Alert.alert('Error', 'TTS failed — add your OpenAI API key in the Settings tab');
     } finally {
       setSpeakingId(null);
     }
