@@ -5,13 +5,12 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Utterance } from '../types';
-import * as audioService from '../services/audioService';
+import { useAudioSession } from '../hooks/useAudioSession';
 import * as storageService from '../services/storageService';
 import * as ttsService from '../services/ttsService';
 import * as modalService from '../services/modalService';
 
 export default function HomeScreen() {
-  const [isRecording, setIsRecording] = useState(false);
   const [recentUtterances, setRecentUtterances] = useState<Utterance[]>([]);
   const [totalToday, setTotalToday] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -29,12 +28,13 @@ export default function HomeScreen() {
     setTotalToday(utterances.length);
   }, []);
 
+  const { isRecording, startSession, stopSession } = useAudioSession(refreshUtterances);
+
   const refreshModelStatus = useCallback(() => {
     modalService.getStatus().then(setModelStatus).catch(() => {});
   }, []);
 
   useEffect(() => {
-    audioService.setNewUtterancesCallback(refreshUtterances);
     refreshUtterances();
     const interval = setInterval(refreshUtterances, 30_000);
     return () => clearInterval(interval);
@@ -50,11 +50,9 @@ export default function HomeScreen() {
     setLoading(true);
     try {
       if (isRecording) {
-        await audioService.stopSession();
-        setIsRecording(false);
+        await stopSession();
       } else {
-        await audioService.startSession();
-        setIsRecording(true);
+        await startSession();
       }
     } catch (error: any) {
       Alert.alert('Error', error.message ?? 'Could not start/stop recording.');
