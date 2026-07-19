@@ -1,23 +1,22 @@
 import * as FileSystem from 'expo-file-system';
-import { Audio, InterruptionModeIOS, InterruptionModeAndroid } from 'expo-av';
+import { AudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { getOpenAIKey } from './settingsService';
 
 const TTS_CACHE_PATH = `${FileSystem.cacheDirectory}tts_output.mp3`;
 
-let currentSound: Audio.Sound | null = null;
+let currentPlayer: AudioPlayer | null = null;
 
-async function stopCurrentSound(): Promise<void> {
-  if (currentSound) {
+function stopCurrentPlayer(): void {
+  if (currentPlayer) {
     try {
-      await currentSound.stopAsync();
-      await currentSound.unloadAsync();
+      currentPlayer.remove();
     } catch {}
-    currentSound = null;
+    currentPlayer = null;
   }
 }
 
 export async function speakText(text: string): Promise<void> {
-  await stopCurrentSound();
+  stopCurrentPlayer();
   const openaiKey = await getOpenAIKey();
 
   const response = await fetch('https://api.openai.com/v1/audio/speech', {
@@ -33,7 +32,6 @@ export async function speakText(text: string): Promise<void> {
     throw new Error(`TTS request failed: ${response.status}`);
   }
 
-  // Convert response to base64 and write to cache file
   const arrayBuffer = await response.arrayBuffer();
   const uint8Array = new Uint8Array(arrayBuffer);
   const CHUNK = 8192;
@@ -47,35 +45,33 @@ export async function speakText(text: string): Promise<void> {
     encoding: FileSystem.EncodingType.Base64,
   });
 
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
-    staysActiveInBackground: false,
-    interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-    interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
+  await setAudioModeAsync({
+    allowsRecording: false,
+    playsInSilentMode: true,
+    shouldPlayInBackground: false,
+    interruptionMode: 'doNotMix',
   });
 
-  const { sound } = await Audio.Sound.createAsync({ uri: TTS_CACHE_PATH });
-  currentSound = sound;
-  await sound.playAsync();
+  const player = new AudioPlayer({ uri: TTS_CACHE_PATH });
+  currentPlayer = player;
+  player.play();
 }
 
 export async function playAudioFile(uri: string): Promise<void> {
-  await stopCurrentSound();
+  stopCurrentPlayer();
 
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
-    staysActiveInBackground: false,
-    interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-    interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
+  await setAudioModeAsync({
+    allowsRecording: false,
+    playsInSilentMode: true,
+    shouldPlayInBackground: false,
+    interruptionMode: 'doNotMix',
   });
 
-  const { sound } = await Audio.Sound.createAsync({ uri });
-  currentSound = sound;
-  await sound.playAsync();
+  const player = new AudioPlayer({ uri });
+  currentPlayer = player;
+  player.play();
 }
 
-export async function stopPlayback(): Promise<void> {
-  await stopCurrentSound();
+export function stopPlayback(): void {
+  stopCurrentPlayer();
 }

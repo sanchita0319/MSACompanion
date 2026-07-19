@@ -1,16 +1,16 @@
-import { Audio, InterruptionModeIOS, InterruptionModeAndroid } from 'expo-av';
+import { AudioRecorder, setAudioModeAsync, requestRecordingPermissionsAsync, RecordingPresets } from 'expo-audio';
 import * as FileSystem from 'expo-file-system';
 import { ChunkJob } from '../types';
 import * as storageService from './storageService';
 import { transcribeChunk } from './assemblyAIService';
 
-const CHUNK_DURATION_MS = 3 * 60 * 1000; // 3 minutes per chunk
+const CHUNK_DURATION_MS = 3 * 60 * 1000;
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
-let currentRecording: Audio.Recording | null = null;
+let currentRecorder: AudioRecorder | null = null;
 let chunkTimer: ReturnType<typeof setTimeout> | null = null;
 let activeSessionId: string | null = null;
 let _isRecording = false;
@@ -49,7 +49,6 @@ async function saveAndTranscribeChunk(tmpUri: string, sessionId: string): Promis
   };
   await storageService.saveChunkJob(job);
 
-  // Fire and forget — transcription runs async while recording continues
   transcribeChunk(
     destPath,
     sessionId,
@@ -69,28 +68,24 @@ async function saveAndTranscribeChunk(tmpUri: string, sessionId: string): Promis
 async function startChunk(): Promise<void> {
   if (!_isRecording || !activeSessionId) return;
 
-  const recording = new Audio.Recording();
-  await recording.prepareToRecordAsync({
-    ...Audio.RecordingOptionsPresets.HIGH_QUALITY,
-    ios: { ...Audio.RecordingOptionsPresets.HIGH_QUALITY.ios, extension: '.m4a' },
-    android: { ...Audio.RecordingOptionsPresets.HIGH_QUALITY.android, extension: '.m4a' },
-  });
-  await recording.startAsync();
-  currentRecording = recording;
+  const recorder = new AudioRecorder(RecordingPresets.HIGH_QUALITY);
+  await recorder.prepareToRecordAsync();
+  recorder.record();
+  currentRecorder = recorder;
 
   chunkTimer = setTimeout(() => rollChunk(), CHUNK_DURATION_MS);
 }
 
 async function rollChunk(): Promise<void> {
-  if (!currentRecording || !activeSessionId) return;
+  if (!currentRecorder || !activeSessionId) return;
 
   const sessionId = activeSessionId;
-  const rec = currentRecording;
-  currentRecording = null;
+  const recorder = currentRecorder;
+  currentRecorder = null;
 
   try {
-    await rec.stopAndUnloadAsync();
-    const tmpUri = rec.getURI();
+    await recorder.stop();
+    const tmpUri = recorder.uri;
     if (tmpUri) {
       await saveAndTranscribeChunk(tmpUri, sessionId);
     }
@@ -104,17 +99,17 @@ async function rollChunk(): Promise<void> {
 }
 
 export async function startSession(): Promise<string> {
-  const { status } = await Audio.requestPermissionsAsync();
-  if (status !== 'granted') {
+  const { granted } = await requestRecordingPermissionsAsync();
+  if (!granted) {
     throw new Error('Microphone permission denied');
   }
 
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: true,
-    playsInSilentModeIOS: true,
-    staysActiveInBackground: true,
-    interruptionModeIOS: InterruptionModeIOS.DuckOthers,
-    interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
+  await setAudioModeAsync({
+    allowsRecording: true,
+    playsInSilentMode: true,
+    allowsBackgroundRecording: true,
+    shouldPlayInBackground: true,
+    interruptionMode: 'duckOthers',
   });
 
   const sessionId = generateId();
@@ -144,12 +139,12 @@ export async function stopSession(): Promise<void> {
 
   const sessionId = activeSessionId;
 
-  if (currentRecording && sessionId) {
-    const rec = currentRecording;
-    currentRecording = null;
+  if (currentRecorder && sessionId) {
+    const recorder = currentRecorder;
+    currentRecorder = null;
     try {
-      await rec.stopAndUnloadAsync();
-      const tmpUri = rec.getURI();
+      await recorder.stop();
+      const tmpUri = recorder.uri;
       if (tmpUri) {
         await saveAndTranscribeChunk(tmpUri, sessionId);
       }
@@ -163,11 +158,11 @@ export async function stopSession(): Promise<void> {
     activeSessionId = null;
   }
 
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
-    staysActiveInBackground: false,
-    interruptionModeIOS: InterruptionModeIOS.DuckOthers,
-    interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
+  await setAudioModeAsync({
+    allowsRecording: false,
+    playsInSilentMode: true,
+    allowsBackgroundRecording: false,
+    shouldPlayInBackground: false,
+    interruptionMode: 'duckOthers',
   });
 }

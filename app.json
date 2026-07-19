@@ -28,7 +28,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      ["expo-av", {
+      ["expo-audio", {
         "microphonePermission": "MSA Companion records conversations throughout the day to transcribe and understand speech affected by Multiple System Atrophy."
       }],
       "expo-sqlite"

@@ -1,0 +1,17 @@
+# Normalize line endings to LF in the repository
+* text=auto eol=lf
+
+# Explicitly LF for source files
+*.ts   text eol=lf
+*.tsx  text eol=lf
+*.js   text eol=lf
+*.json text eol=lf
+*.py   text eol=lf
+*.md   text eol=lf
+
+# Binary files — no conversion
+*.png  binary
+*.jpg  binary
+*.mp3  binary
+*.m4a  binary
+*.ttf  binary
