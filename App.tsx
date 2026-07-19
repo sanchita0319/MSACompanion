@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -34,10 +34,19 @@ function SessionsStack() {
 }
 
 export default function App() {
+  const [dbReady, setDbReady] = useState(false);
+
   useEffect(() => {
-    storageService.init().catch(console.error);
+    storageService.init()
+      .then(() => setDbReady(true))
+      .catch((err) => {
+        console.error('DB init failed:', err);
+        setDbReady(true);
+      });
     flushOfflineQueue().catch(console.error);
   }, []);
+
+  if (!dbReady) return null;
 
   return (
     <SafeAreaProvider>
