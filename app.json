@@ -10,8 +10,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.msacompanion.app",
       "infoPlist": {
-        "UIBackgroundModes": ["audio"],
-        "NSMicrophoneUsageDescription": "MSA Companion records conversations throughout the day to transcribe and understand speech affected by Multiple System Atrophy."
+        "UIBackgroundModes": ["audio"]
       }
     },
     "android": {
